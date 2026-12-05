@@ -1,0 +1,27 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.coverage
+htmlcov/
+
+# Frontend dependencies and build output
+node_modules/
+/frontend/dist/
+/frontend/coverage/
+
+# Private application data and local configuration
+/data/
+.env
+.env.*
+!.env.example
+.signing-key
+*.sqlite3
+*.sqlite3-*
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db

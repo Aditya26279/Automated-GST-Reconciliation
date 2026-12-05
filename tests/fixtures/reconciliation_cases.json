@@ -1,0 +1,223 @@
+{
+  "period": "2026-04",
+  "recipient": "27DEMOX1234A1Z9",
+  "defaults": {
+    "supplier_name": "Fictional Supplier",
+    "supplier_gstin": "27SYNTH1234A1Z1",
+    "invoice_date": "2026-04-07",
+    "document_type": "INVOICE",
+    "taxable": "100.00",
+    "cgst": "9.00",
+    "sgst": "9.00",
+    "igst": "0.00",
+    "cess": "0.00",
+    "total": "118.00"
+  },
+  "cases": [
+    {
+      "id": "exact-match",
+      "purchase": {"p1": {}}, "statement": {"r1": {}},
+      "expected": [["p1", "r1", "Fully Matched", "0.00"]]
+    },
+    {
+      "id": "normalization",
+      "purchase": {"p1": {"invoice_number": "  keep/001-A  ", "supplier_gstin": "27synth1234a1z1", "invoice_date": "07/04/2026"}},
+      "statement": {"r1": {"invoice_number": "KEEP/001-a"}},
+      "expected": [["p1", "r1", "Fully Matched", "0.00"]]
+    },
+    {
+      "id": "significant-separators",
+      "purchase": {"p1": {"invoice_number": "SEP-001"}}, "statement": {"r1": {"invoice_number": "SEP001"}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "leading-zeros",
+      "purchase": {"p1": {"invoice_number": "000781"}}, "statement": {"r1": {"invoice_number": "781"}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "internal-whitespace",
+      "purchase": {"p1": {"invoice_number": "SPACE  01"}}, "statement": {"r1": {"invoice_number": "SPACE 01"}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "numeric-zero-invoice-number",
+      "purchase": {"p1": {"invoice_number": "0"}}, "statement": {"r1": {"invoice_number": 0}},
+      "expected": [["p1", "r1", "Fully Matched", "0.00"]]
+    },
+    {
+      "id": "inclusive-rupee-tolerance",
+      "purchase": {"p1": {}}, "statement": {"r1": {"cgst": "10.00", "total": "119.00"}},
+      "expected": [["p1", "r1", "Fully Matched", "-1.00"]]
+    },
+    {
+      "id": "one-paise-over-tolerance",
+      "purchase": {"p1": {}}, "statement": {"r1": {"cgst": "10.01", "total": "119.01"}},
+      "expected": [["p1", "r1", "Tax Amount Mismatch", "-1.01"]]
+    },
+    {
+      "id": "offsetting-tax-components",
+      "purchase": {"p1": {}}, "statement": {"r1": {"cgst": "10.01", "sgst": "7.99"}},
+      "expected": [["p1", "r1", "Tax Amount Mismatch", "0.00"]]
+    },
+    {
+      "id": "cess-change",
+      "purchase": {"p1": {"cess": "2.00", "total": "120.00"}}, "statement": {"r1": {}},
+      "expected": [["p1", "r1", "Tax Amount Mismatch", "2.00"]]
+    },
+    {
+      "id": "igst-versus-cgst-sgst",
+      "purchase": {"p1": {}}, "statement": {"r1": {"igst": "18.00", "cgst": "0", "sgst": "0"}},
+      "expected": [["p1", "r1", "Tax Amount Mismatch", "0.00"]]
+    },
+    {
+      "id": "taxable-amount-change",
+      "purchase": {"p1": {}}, "statement": {"r1": {"taxable": "103.00", "total": "121.00"}},
+      "expected": [["p1", "r1", "Taxable Value Mismatch", "0.00"]]
+    },
+    {
+      "id": "invoice-value-only",
+      "purchase": {"p1": {}}, "statement": {"r1": {"total": "125.00"}},
+      "expected": [["p1", "r1", "Taxable Value Mismatch", "0.00"]]
+    },
+    {
+      "id": "invoice-date-only",
+      "purchase": {"p1": {}}, "statement": {"r1": {"invoice_date": "2026-04-08"}},
+      "expected": [["p1", "r1", "Invoice Date Mismatch", "0.00"]]
+    },
+    {
+      "id": "gstin-difference-corroborated",
+      "purchase": {"p1": {}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1"}},
+      "expected": [["p1", "r1", "GSTIN Mismatch — Possible Match", "0.00"]]
+    },
+    {
+      "id": "gstin-same-number-unrelated",
+      "purchase": {"p1": {}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1", "invoice_date": "2026-04-10", "taxable": "200.00", "cgst": "18.00", "sgst": "18.00", "total": "236.00"}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"], [null, "r1", "Missing in Purchase Register", "-36.00"]]
+    },
+    {
+      "id": "gstin-same-date-contradictory-value",
+      "purchase": {"p1": {}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1", "taxable": "120.00", "total": "138.00"}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "gstin-no-date-evidence",
+      "purchase": {"p1": {}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1", "invoice_date": null}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "gstin-only-zero-amounts",
+      "purchase": {"p1": {"taxable": "0", "cgst": "0", "sgst": "0", "total": "0"}},
+      "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1", "taxable": "0", "cgst": "0", "sgst": "0", "total": "0"}},
+      "expected": [["p1", null, "Missing in GSTR-2B", "0.00"], [null, "r1", "Missing in Purchase Register", "0.00"]]
+    },
+    {
+      "id": "gstin-date-and-one-known-amount",
+      "purchase": {"p1": {}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1", "taxable": null}},
+      "expected": [["p1", "r1", "GSTIN Mismatch — Possible Match", "0.00"]]
+    },
+    {
+      "id": "missing-in-statement",
+      "purchase": {"p1": {}}, "statement": {},
+      "expected": [["p1", null, "Missing in GSTR-2B", "18.00"]]
+    },
+    {
+      "id": "missing-in-register",
+      "purchase": {}, "statement": {"r1": {}},
+      "expected": [[null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "purchase-side-duplicate",
+      "purchase": {"p1": {}, "p2": {}}, "statement": {"r1": {}},
+      "expected": [["p1", null, "Duplicate Invoice", "18.00"], ["p2", null, "Duplicate Invoice", "18.00"], [null, "r1", "Duplicate Invoice", "-18.00"]]
+    },
+    {
+      "id": "statement-side-duplicate",
+      "purchase": {"p1": {}}, "statement": {"r1": {}, "r2": {}},
+      "expected": [["p1", null, "Duplicate Invoice", "18.00"], [null, "r1", "Duplicate Invoice", "-18.00"], [null, "r2", "Duplicate Invoice", "-18.00"]]
+    },
+    {
+      "id": "duplicates-both-sides",
+      "purchase": {"p1": {}, "p2": {}}, "statement": {"r1": {}, "r2": {}},
+      "expected": [["p1", null, "Duplicate Invoice", "18.00"], ["p2", null, "Duplicate Invoice", "18.00"], [null, "r1", "Duplicate Invoice", "-18.00"], [null, "r2", "Duplicate Invoice", "-18.00"]]
+    },
+    {
+      "id": "duplicate-excluded-from-gstin-suggestion",
+      "purchase": {"p1": {}, "p2": {}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1235A1Z1"}},
+      "expected": [["p1", null, "Duplicate Invoice", "18.00"], ["p2", null, "Duplicate Invoice", "18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "missing-taxable",
+      "purchase": {"p1": {}}, "statement": {"r1": {"taxable": null}},
+      "expected": [["p1", "r1", "Partial Match", "0.00"]]
+    },
+    {
+      "id": "gst-unknown-in-one-source",
+      "purchase": {"p1": {}}, "statement": {"r1": {"cgst": null, "sgst": null, "igst": null, "cess": null}},
+      "expected": [["p1", "r1", "Partial Match", null]]
+    },
+    {
+      "id": "missing-date-and-changed-tax",
+      "purchase": {"p1": {}}, "statement": {"r1": {"invoice_date": null, "cgst": "12.00", "total": "121.00"}},
+      "expected": [["p1", "r1", "Partial Match", "-3.00"]]
+    },
+    {
+      "id": "zero-tax-and-optional-total",
+      "purchase": {"p1": {"cgst": "0", "sgst": "0", "total": null}}, "statement": {"r1": {"cgst": null, "sgst": "-0.00", "igst": "0", "cess": "0", "total": "100.00"}},
+      "expected": [["p1", "r1", "Fully Matched", "0.00"]]
+    },
+    {
+      "id": "omitted-zero-cess",
+      "purchase": {"p1": {"cess": "-0.00"}}, "statement": {"r1": {"cess": null}},
+      "expected": [["p1", "r1", "Fully Matched", "0.00"]]
+    },
+    {
+      "id": "gst-total-inconsistent-with-components",
+      "purchase": {"p1": {"gst": "28.00"}}, "statement": {"r1": {}},
+      "expected": [["p1", "r1", "Manual Review Required", "10.00"]]
+    },
+    {
+      "id": "ambiguous-supplier-candidates",
+      "purchase": {"p1": {}, "p2": {"supplier_gstin": "27SYNTH1235A1Z1"}}, "statement": {"r1": {"supplier_gstin": "27SYNTH1236A1Z1"}},
+      "expected": [["p1", null, "Manual Review Required", "18.00"], ["p2", null, "Manual Review Required", "18.00"], [null, "r1", "Manual Review Required", "-18.00"]]
+    },
+    {
+      "id": "exact-match-takes-precedence",
+      "purchase": {"p1": {}, "p2": {"supplier_gstin": "27SYNTH1235A1Z1"}}, "statement": {"r1": {}},
+      "expected": [["p1", "r1", "Fully Matched", "0.00"], ["p2", null, "Missing in GSTR-2B", "18.00"]]
+    },
+    {
+      "id": "negative-credit-note",
+      "purchase": {"p1": {"document_type": "Credit Note", "taxable": "-100", "cgst": "-9", "sgst": "-9", "total": "-118"}}, "statement": {"r1": {}},
+      "expected": [["p1", null, "Manual Review Required", "-18.00"], [null, "r1", "Missing in Purchase Register", "-18.00"]]
+    },
+    {
+      "id": "debit-note-and-amendment",
+      "purchase": {"p1": {"document_type": "Debit Note"}}, "statement": {"r1": {"document_type": "AMENDMENT"}},
+      "expected": [["p1", null, "Manual Review Required", "18.00"], [null, "r1", "Manual Review Required", "-18.00"]]
+    },
+    {
+      "id": "zero-tolerance",
+      "tolerance": "0.00",
+      "purchase": {"p1": {}}, "statement": {"r1": {"cgst": "9.01", "total": "118.01"}},
+      "expected": [["p1", "r1", "Tax Amount Mismatch", "-0.01"]]
+    },
+    {
+      "id": "larger-configured-tolerance",
+      "tolerance": "2.50",
+      "purchase": {"p1": {}}, "statement": {"r1": {"cgst": "11.50", "total": "120.50"}},
+      "expected": [["p1", "r1", "Fully Matched", "-2.50"]]
+    },
+    {
+      "id": "large-values-and-rounding",
+      "purchase": {"p1": {"taxable": "9,99,99,99,99,999.97", "cgst": "9.004"}},
+      "statement": {"r1": {"taxable": "999,999,999,999.97", "cgst": "9.005"}},
+      "expected": [["p1", "r1", "Fully Matched", "-0.01"]]
+    },
+    {
+      "id": "empty-inputs",
+      "purchase": {}, "statement": {},
+      "expected": []
+    }
+  ]
+}
